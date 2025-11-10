@@ -43,6 +43,8 @@ fn build_sdl(b: *std.Build, comptime sdl_path: []const u8, comptime sdl_out: []c
     const cmake = b.addSystemCommand(&.{
         "cmake", "--build", sdl_out, "--parallel",
     });
+    cmake.setEnvironmentVariable("CC", "zig cc");
+    cmake.setEnvironmentVariable("CXX", "zig c++");
     cmake.step.dependOn(&configure.step);
 
     const output = b.addCheckFile(b.path(lib_path), .{});
