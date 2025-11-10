@@ -6,7 +6,8 @@ pub fn build(b: *std.Build) void
     const target = b.standardTargetOptions(.{});
 
     const sdl_path = "SDL/";
-    const sdl_step = build_sdl(b, sdl_path);
+    const sdl_out = "out/";
+    const sdl_step = build_sdl(b, sdl_path, sdl_out);
 
     const exe = b.addExecutable(.{
         .name = "main",
@@ -20,7 +21,7 @@ pub fn build(b: *std.Build) void
     exe.step.dependOn(sdl_step);
 
     exe.addIncludePath(b.path(sdl_path ++ "include"));
-    exe.addLibraryPath(b.path(sdl_path ++ "out"));
+    exe.addLibraryPath(b.path(sdl_out));
     exe.linkSystemLibrary("SDL3");
     exe.linkSystemLibrary("c");
     exe.linkSystemLibrary("pthread");
@@ -30,23 +31,22 @@ pub fn build(b: *std.Build) void
     b.installArtifact(exe);
 }
 
-fn build_sdl(b: *std.Build, comptime sdl_path: []const u8) *std.Build.Step
+fn build_sdl(b: *std.Build, comptime sdl_path: []const u8, comptime sdl_out: []const u8) *std.Build.Step
 {
-    const sdl_out = sdl_path ++ "out/";
+    const lib_path = b.pathJoin(&.{ sdl_out, "libSDL3.so" });
 
     const configure = b.addSystemCommand(&.{
         "cmake", "-S", sdl_path, "-B", sdl_out,
-        "-DCMAKE_BUILD_TYPE=Release"
+        "-DCMAKE_BUILD_TYPE=Release",
     });
-
-    configure.setEnvironmentVariable("CC", "zig cc");
-    configure.setEnvironmentVariable("CXX", "zig c++");
 
     const cmake = b.addSystemCommand(&.{
-        "cmake", "--build", sdl_out, "--parallel"
+        "cmake", "--build", sdl_out, "--parallel",
     });
-
     cmake.step.dependOn(&configure.step);
 
-    return &cmake.step;
+    const output = b.addCheckFile(b.path(lib_path), .{});
+    output.step.dependOn(&cmake.step);
+
+    return &output.step;
 }
